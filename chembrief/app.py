@@ -253,18 +253,17 @@ def extract_fds_data(pdf_bytes: bytes) -> dict:
 
 
 def set_cell_text(worksheet, cell_coordinate, value):
-    # verificar se a celula faz parte de um intervalo unido
+    # obter a celula
     cell = worksheet[cell_coordinate]
     
+    # se for uma celula unida secundaria, escreve na celula principal do bloco
     if type(cell).__name__ == 'MergedCell':
-        # localizar a celula principal (canto superior esquerdo) do intervalo unido
         for merged_range in worksheet.merged_cells.ranges:
             if cell_coordinate in merged_range:
-                top_left_cell = worksheet.cell(row=merged_range.min_row, column=merged_range.min_col)
-                top_left_cell.value = value or ""
-                return
-    
-    # atribuição normal caso nao seja uma merged cell secundaria
+                cell = worksheet.cell(row=merged_range.min_row, column=merged_range.min_col)
+                break
+                
+    # atribuição do valor na celula principal
     cell.value = value or ""
 
 

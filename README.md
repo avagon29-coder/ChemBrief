@@ -1,90 +1,65 @@
 # ChemBrief
 
-Transforma fichas de dados de segurança (FDS/SDS, formato REACH/CLP) em PDF
-num resumo Excel de 5 folhas, pronto para consulta rápida.
+Web app em **Flask** que recebe o PDF de uma Ficha de Dados de Segurança (FDS)
+e devolve automaticamente uma cópia preenchida do template `Folha_Resumo_Modelo.xlsx`,
+com as folhas:
 
-## Stack
-- **Backend:** Python (Flask, pdfplumber, openpyxl)
-- **Frontend:** HTML + CSS + JS puro (sem frameworks)
+- **Ficha resumida** — cabeçalho (produto, palavra-sinal, data, nº CAS), frases H e P,
+  primeiros socorros, combate a incêndios, derrame, tratamento de resíduos e
+  regras de manuseamento/armazenamento.
+- **FRASES H** — lista completa código + descrição.
+- **FRASES P** — lista completa código + descrição.
 
-## Como funciona
-1. O utilizador carrega um PDF de FDS na página web.
-2. `app/core/parser.py` extrai o texto do PDF e localiza as 16 secções
-   regulamentares (`SECÇÃO 1:` … `SECÇÃO 16:`), aplicando expressões
-   regulares para retirar: palavra-sinal, frases H e P, EPI's, primeiros
-   socorros, combate a incêndios, medidas em caso de derrame, eliminação de
-   resíduos e regras de manuseamento/armazenagem.
-3. `app/core/excel_builder.py` recebe esses dados e constrói o `.xlsx` com
-   as folhas: **Ficha resumida**, **FRASES H**, **FRASES P**, **SÍMBOLOS**,
-   **EPI'S**.
-4. O ficheiro fica disponível para download imediato.
-
-## Instalar e correr localmente
-
-```bash
-cd chembrief
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-
-cd app
-python3 main.py
-```
-
-Abrir http://127.0.0.1:5000 no browser.
+As folhas **SÍMBOLOS** e **EPI'S**, e a secção "Proteção Individual", ficam
+propositadamente **por preencher** (fora do âmbito deste projeto).
 
 ## Estrutura do projeto
 
 ```
 chembrief/
-├── app/
-│   ├── core/
-│   │   ├── __init__.py
-│   │   ├── parser.py          # extrai dados do pdf
-│   │   └── excel_builder.py   # injecta dados no modelo excel
-│   ├── static/
-│   │   ├── css/
-│   │   │   └── style.css
-│   │   ├── img/
-│   │   │   └── logo.png
-│   │   └── js/
-│   │       └── script.js
-│   ├── templates/
-│   │   └── index.html         # interface web html
-│   └── main.py                # servidor flask
-├── Folha Resumo Modelo.xlsx   # modelo base do excel na raiz
+├── app.py                     # rotas flask (upload, processamento, download)
+├── extractor.py                # extração de texto do pdf e parsing por regex
+├── excel_filler.py             # preenchimento do template excel (openpyxl)
+├── Folha_Resumo_Modelo.xlsx    # template original (NÃO apagar/mover)
 ├── requirements.txt
-├── Procfile                   # necessário para o render
-└── README.md
+├── Procfile                    # comando de arranque para o render
+├── templates/
+│   └── index.html
+└── static/
+    ├── style.css
+    └── logo_chembrief.png
 ```
 
-## Pontos importantes / limitações atuais
+## Como correr localmente
 
-- **O parser foi construído e testado com a estrutura da ficha de exemplo
-  fornecida** (formato REACH/CLP a 16 secções, cabeçalhos `SECÇÃO N:`).
-  Fichas de outros fornecedores costumam seguir a mesma estrutura
-  regulamentar, mas pequenas variações de redação (títulos ligeiramente
-  diferentes, ordem alternativa) podem falhar a extração de algum campo —
-  nesse caso, esse campo fica em branco ("—") em vez de inventar dados.
-- **Pictogramas GHS**: como o texto do PDF normalmente não contém as
-  imagens dos pictogramas (só o texto das frases H), o ChemBrief **deduzia**
-  os pictogramas aplicáveis a partir dos códigos H identificados (ex: H314
-  → corrosivo). Isto cobriria a maioria dos casos mas é uma aproximação, não
-  uma leitura direta da imagem impressa na ficha.
-- **Nº CAS**: uma mistura não tem um único CAS — a ficha resumida mostra o
-  CAS do primeiro componente listado na tabela de composição (Secção 3) e
-  também a lista completa de CAS de todos os componentes.
-- **PDFs digitalizados (imagem, sem texto selecionável)** não são
-  suportados nesta versão — o `pdfplumber` só lê texto real do PDF. Se
-  precisares de suportar fichas escaneadas, adiciona OCR (ex: `pytesseract`)
-  antes da extração.
-- Ficheiros com mais de 25 MB são rejeitados (ajustável em `main.py`,
-  `MAX_CONTENT_LENGTH`).
+```bash
+python -m venv venv
+source venv/bin/activate        # no windows: venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
 
-## Próximos passos sugeridos
-- Testar com fichas de segurança de outros fornecedores para robustecer os
-  regex do parser.
-- Adicionar as imagens reais dos 9 pictogramas GHS em
-  `app/static/img/pictograms/` (GHS01.png … GHS09.png) para que apareçam
-  visualmente na folha "SÍMBOLOS".
-- Suporte a processamento em lote (vários PDFs de uma vez).
+Depois abre `http://localhost:5000` no browser.
+
+## Deploy no Render
+
+1. Faz push deste projeto (com o `Folha_Resumo_Modelo.xlsx` e o `logo_chembrief.png`
+   incluídos) para um repositório no GitHub.
+2. No Render, cria um novo **Web Service** apontado para esse repositório.
+3. Configurações:
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `gunicorn app:app` (já definido no `Procfile`)
+   - **Runtime:** Python 3
+4. (Opcional) Define a variável de ambiente `SECRET_KEY` com um valor aleatório.
+5. Faz deploy — o Render atribui um URL público automaticamente.
+
+## Notas importantes
+
+- A extração é feita por expressões regulares ancoradas na estrutura-padrão
+  das FDS portuguesas (CLP/REACH, secções 1 a 16). FDS de fornecedores com
+  formatação muito diferente do padrão podem exigir ajustes nas regex em
+  `extractor.py`.
+- O ficheiro final é gerado inteiramente em memória (`io.BytesIO`), sem
+  gravar nada em disco no servidor — seguro para o Render (sistema de
+  ficheiros efémero).
+- Recomenda-se sempre uma revisão manual da ficha gerada antes de uso oficial.

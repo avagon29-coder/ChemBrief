@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChemBrief — Resumo automático de fichas de segurança</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="grid-overlay" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wordmark">
+    <span class="wordmark-icon">⬡</span>
+    <span>ChemBrief</span>
+  </div>
+  <div class="topbar-tag">FDS → RESUMO&nbsp;.XLSX</div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-eyebrow">FICHA DE DADOS DE SEGURANÇA · REACH / CLP</div>
+    <h1>Transforme fichas de <span class="accent">segurança química</span><br>num resumo pronto a usar.</h1>
+    <p class="hero-sub">Carregue uma FDS/SDS em PDF. O ChemBrief extrai as secções relevantes — perigos, frases H/P, pictogramas, EPI's, primeiros socorros — e devolve um Excel de 5 folhas, organizado para consulta rápida em obra ou armazém.</p>
+  </section>
+
+  <section class="workbench">
+    <div class="panel dropzone-panel">
+      <div class="panel-label"><span class="corner">01</span> CARREGAR FICHA</div>
+
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="fileInput" accept="application/pdf" hidden>
+        <div class="dropzone-inner" id="dropzoneInner">
+          <div class="dz-icon">⌁</div>
+          <p class="dz-title">Arraste o PDF para aqui</p>
+          <p class="dz-sub">ou <button type="button" class="link-btn" id="browseBtn">escolha um ficheiro</button></p>
+          <p class="dz-hint">PDF · máx. 25&nbsp;MB</p>
+        </div>
+      </div>
+
+      <div id="fileChip" class="file-chip hidden">
+        <span class="file-chip-icon">▤</span>
+        <span id="fileChipName" class="file-chip-name"></span>
+        <button type="button" id="clearFile" class="file-chip-clear" aria-label="Remover ficheiro">✕</button>
+      </div>
+
+      <button type="button" id="processBtn" class="primary-btn" disabled>
+        <span id="processBtnLabel">Gerar resumo</span>
+      </button>
+
+      <p id="errorMsg" class="error-msg hidden"></p>
+    </div>
+
+    <div class="panel readout-panel">
+      <div class="panel-label"><span class="corner">02</span> LEITURA DA FICHA</div>
+
+      <div id="readoutIdle" class="readout-idle">
+        <p>&gt; à espera de ficheiro…</p>
+        <p class="readout-idle-sub">O resumo aparece aqui assim que o PDF for processado.</p>
+      </div>
+
+      <div id="readoutLoading" class="readout-loading hidden">
+        <div class="scan-line"></div>
+        <p id="loadingLine">&gt; a interpretar secções 1–16…</p>
+      </div>
+
+      <div id="readoutResult" class="readout-result hidden">
+        <div class="signal-badge" id="signalBadge">PERIGO</div>
+        <div class="result-row">
+          <span class="result-label">Produto</span>
+          <span class="result-value" id="resProduto">—</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Nº CAS</span>
+          <span class="result-value mono" id="resCas">—</span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Data da ficha</span>
+          <span class="result-value mono" id="resData">—</span>
+        </div>
+
+        <div class="pictogram-row" id="pictogramRow"></div>
+
+        <div class="stat-row">
+          <div class="stat"><span class="stat-num" id="statH">0</span><span class="stat-label">Frases H</span></div>
+          <div class="stat"><span class="stat-num" id="statP">0</span><span class="stat-label">Frases P</span></div>
+          <div class="stat"><span class="stat-num" id="statPic">0</span><span class="stat-label">Pictogramas</span></div>
+          <div class="stat"><span class="stat-num" id="statEpi">0</span><span class="stat-label">EPI's</span></div>
+        </div>
+
+        <button type="button" id="downloadBtn" class="primary-btn download-btn">
+          Descarregar ChemBrief.xlsx ↓
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheets-strip">
+    <div class="sheets-strip-label">O EXCEL INCLUI</div>
+    <div class="sheets-list">
+      <div class="sheet-tag">Ficha resumida</div>
+      <div class="sheet-tag">Frases H</div>
+      <div class="sheet-tag">Frases P</div>
+      <div class="sheet-tag">Símbolos</div>
+      <div class="sheet-tag">EPI's</div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>ChemBrief — leitura automática de FDS/SDS. Verifique sempre os dados críticos contra o documento original.</span>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -252,18 +252,20 @@ def extract_fds_data(pdf_bytes: bytes) -> dict:
     }
 
 
-def set_cell_text(worksheet, cell_reference: str, value: str) -> None:
-    """preenche uma célula sem alterar o estilo existente."""
-    cell = worksheet[cell_reference]
+def set_cell_text(worksheet, cell_coordinate, value):
+    # verificar se a celula faz parte de um intervalo unido
+    cell = worksheet[cell_coordinate]
+    
+    if type(cell).__name__ == 'MergedCell':
+        # localizar a celula principal (canto superior esquerdo) do intervalo unido
+        for merged_range in worksheet.merged_cells.ranges:
+            if cell_coordinate in merged_range:
+                top_left_cell = worksheet.cell(row=merged_range.min_row, column=merged_range.min_col)
+                top_left_cell.value = value or ""
+                return
+    
+    # atribuição normal caso nao seja uma merged cell secundaria
     cell.value = value or ""
-    cell.alignment = Alignment(
-        horizontal=cell.alignment.horizontal,
-        vertical="top",
-        text_rotation=cell.alignment.text_rotation,
-        wrap_text=True,
-        shrink_to_fit=cell.alignment.shrink_to_fit,
-        indent=cell.alignment.indent,
-    )
 
 
 def fill_ficha_resumida(workbook, data: dict) -> None:

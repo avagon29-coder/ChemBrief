@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChemBrief · Fichas de Segurança Resumidas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <div class="page">
+
+    <header class="topbar">
+      <div class="brand">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="ChemBrief" class="brand-mark">
+        <div class="brand-text">
+          <span class="brand-name">ChemBrief</span>
+          <span class="brand-tag">FDS → Ficha Resumida</span>
+        </div>
+      </div>
+      <div class="badge-context">SHE · Fábrica de Avanca</div>
+    </header>
+
+    <main class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">De 11 páginas de FDS a 1 ficha resumida</span>
+        <h1>Converte Fichas de Dados de<br>Segurança em Excel, em segundos.</h1>
+        <p class="lede">
+          Carrega uma FDS em PDF. O ChemBrief lê as secções normalizadas
+          (perigos, primeiros socorros, incêndio, derrame, armazenamento,
+          resíduos e EPIs) e preenche a <strong>Ficha Resumida</strong> em Excel,
+          mantendo intacta a aba de <strong>Rotulagem</strong> para verificação manual.
+        </p>
+
+        <ul class="steps">
+          <li><span class="step-num">01</span> Carrega o PDF da FDS do fornecedor</li>
+          <li><span class="step-num">02</span> O ChemBrief extrai as secções relevantes</li>
+          <li><span class="step-num">03</span> Obtém instantaneamente a Ficha Resumida (.xlsx)</li>
+        </ul>
+      </div>
+
+      <div class="hero-panel">
+        {% with messages = get_flashed_messages() %}
+          {% if messages %}
+            <div class="flash">
+              {% for message in messages %}
+                <p>{{ message }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form action="{{ url_for('processar') }}" method="post" enctype="multipart/form-data" id="upload-form">
+          <label for="ficha_pdf" class="dropzone" id="dropzone">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M24 6L24 30" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M14 20L24 30L34 20" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M8 34V38C8 40.2091 9.79086 42 12 42H36C38.2091 42 40 40.2091 40 38V34" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <p class="dropzone-title" id="dropzone-label">Arrasta a FDS (.pdf) para aqui</p>
+            <p class="dropzone-sub">ou clica para escolher o ficheiro</p>
+            <input type="file" name="ficha_pdf" id="ficha_pdf" accept="application/pdf,.pdf" required>
+          </label>
+
+          <button type="submit" class="btn-primary" id="submit-btn">
+            Gerar Ficha Resumida
+          </button>
+        </form>
+
+        <p class="panel-footnote">
+          Campos não encontrados na FDS são assinalados como
+          <code>"não foi encontrado"</code> — nunca preenchidos por adivinhação.
+        </p>
+      </div>
+    </main>
+
+    <section class="scope">
+      <h2>O que é preenchido automaticamente</h2>
+      <div class="scope-grid">
+        <div class="scope-card">
+          <span class="scope-label">Ficha Resumida</span>
+          <p>Nome do produto, nº CAS, palavra-sinal, primeiros socorros, combate a incêndios, fugas acidentais, manuseamento, armazenamento e resíduos.</p>
+        </div>
+        <div class="scope-card">
+          <span class="scope-label">Frases H · Frases P</span>
+          <p>Extração e agregação automática de todos os códigos de advertência de perigo e recomendações de prudência.</p>
+        </div>
+        <div class="scope-card">
+          <span class="scope-label">EPI's e Pictogramas</span>
+          <p>Seleção de proteção ocular, respiratória e cutânea, eliminando automaticamente pictogramas desnecessários (N/A).</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>Vitória Gonçalves - SHE Summer Trainee - Factory of Avanca - Nestlé (2026)</p>
+    </footer>
+
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('ficha_pdf');
+    const label = document.getElementById('dropzone-label');
+    const submitBtn = document.getElementById('submit-btn');
+    const form = document.getElementById('upload-form');
+
+    function showFileName(file) {
+      if (file) {
+        label.textContent = file.name;
+        dropzone.classList.add('has-file');
+      }
+    }
+
+    fileInput.addEventListener('change', () => showFileName(fileInput.files[0]));
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('is-dragging');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('is-dragging');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (file) {
+        fileInput.files = e.dataTransfer.files;
+        showFileName(file);
+      }
+    });
+
+    form.addEventListener('submit', () => {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'A processar...';
+    });
+  </script>
+
+</body>
+</html>
